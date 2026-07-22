@@ -155,7 +155,15 @@ func (r *autoRedirect) setupNFTables() error {
 			Constant:  true,
 			KeyType:   nftables.TypeInetProto,
 		}
-		err = nft.AddSet(ipProto, []nftables.SetElement{
+		err = nft.AddSet(ipProto, nil)
+		if err != nil {
+			return err
+		}
+		err = nft.Flush()
+		if err != nil {
+			return err
+		}
+		err = nft.SetAddElements(ipProto, []nftables.SetElement{
 			{Key: []byte{unix.IPPROTO_UDP}},
 			{Key: []byte{unix.IPPROTO_ICMP}},
 			{Key: []byte{unix.IPPROTO_ICMPV6}},
@@ -177,6 +185,25 @@ func (r *autoRedirect) setupNFTables() error {
 					SetName:        ipProto.Name,
 					Invert:         true,
 				},
+				&expr.Verdict{
+					Kind: expr.VerdictReturn,
+				},
+			},
+		})
+		nft.AddRule(&nftables.Rule{
+			Table: table,
+			Chain: chainPreRoutingUDP,
+			Exprs: []expr.Any{
+				&expr.Meta{
+					Key:      expr.MetaKeyIIFNAME,
+					Register: 1,
+				},
+				&expr.Cmp{
+					Op:       expr.CmpOpEq,
+					Register: 1,
+					Data:     nftablesIfname(r.tunOptions.Name),
+				},
+				&expr.Counter{},
 				&expr.Verdict{
 					Kind: expr.VerdictReturn,
 				},

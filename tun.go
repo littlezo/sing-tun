@@ -66,8 +66,9 @@ type DarwinTUN interface {
 }
 
 const (
-	DefaultIPRoute2TableIndex = 2022
-	DefaultIPRoute2RuleIndex  = 9000
+	DefaultIPRoute2TableIndex                          = 2022
+	DefaultIPRoute2RuleIndex                           = 9000
+	DefaultIPRoute2AutoRedirectFallbackRuleIndex = 32768
 )
 
 type Options struct {
@@ -80,8 +81,9 @@ type Options struct {
 	Inet4Gateway             netip.Addr
 	Inet6Gateway             netip.Addr
 	DNSServers               []netip.Addr
-	IPRoute2TableIndex       int
-	IPRoute2RuleIndex        int
+	IPRoute2TableIndex                          int
+	IPRoute2RuleIndex                           int
+	IPRoute2AutoRedirectFallbackRuleIndex int
 	AutoRedirectMarkMode     bool
 	AutoRedirectInputMark    uint32
 	AutoRedirectOutputMark   uint32
@@ -95,6 +97,8 @@ type Options struct {
 	Inet6RouteExcludeAddress []netip.Prefix
 	IncludeInterface         []string
 	ExcludeInterface         []string
+	IncludeMACAddress                     []net.HardwareAddr
+	ExcludeMACAddress                     []net.HardwareAddr
 	IncludeUID               []ranges.Range[uint32]
 	ExcludeUID               []ranges.Range[uint32]
 	ExcludeSrcPort           []ranges.Range[uint16]

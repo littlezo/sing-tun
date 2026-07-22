@@ -11,6 +11,7 @@ import (
 	"github.com/metacubex/sing/common"
 	"github.com/metacubex/sing/common/control"
 	E "github.com/metacubex/sing/common/exceptions"
+	F "github.com/metacubex/sing/common/format"
 	"github.com/metacubex/sing/common/logger"
 	M "github.com/metacubex/sing/common/metadata"
 	"github.com/metacubex/sing/common/x/list"
@@ -133,6 +134,12 @@ func (r *autoRedirect) Start() error {
 		r.redirectServer = server
 	}
 	var err error
+	if r.tunOptions.AutoRedirectOutputMark != 0 {
+		_ = r.runShell("ip", "-f", "inet", "rule", "del", "prio", "8999")
+		if err := r.runShell("ip", "-f", "inet", "rule", "add", "fwmark", F.ToString(r.tunOptions.AutoRedirectOutputMark), "lookup", "main", "prio", "8999"); err != nil {
+			return E.Cause(err, "add fwmark routing rule")
+		}
+	}
 	if r.useNFTables {
 		r.cleanupNFTables()
 		err = r.setupNFTables()
@@ -148,6 +155,9 @@ func (r *autoRedirect) Close() error {
 		r.cleanupNFTables()
 	} else {
 		r.cleanupIPTables()
+	}
+	if r.tunOptions.AutoRedirectOutputMark != 0 {
+		_ = r.runShell("ip", "-f", "inet", "rule", "del", "prio", "8999")
 	}
 	return common.Close(
 		common.PtrOrNil(r.redirectServer),
